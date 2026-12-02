@@ -1,0 +1,5 @@
+project_id,record_type,record_id,workstream,title,status,owner,due_date,updated_at,business_impact,next_action,decision_required,simulated,likelihood,impact,mitigation
+PRJ-CALLCAMP-01,risk,R-1,business_understanding,Success metric not agreed with call-centre ops,closed,Project sponsor (Head of Retail Campaigns),,2027-01-21,Wrong target would waste the campaign budget,,,true,2,3,Agreed recall-first metric in kickoff
+PRJ-CALLCAMP-01,risk,R-2,data_understanding,Consent scope for campaign data unclear,mitigating,Data engineering lead,,2027-01-21,Could block use of some fields,,,true,2,4,Privacy review booked
+PRJ-CALLCAMP-01,risk,R-3,model_evaluation,Model recall may fall below the agreed threshold,open,ML lead,,2027-01-21,Missed buyers mean lost campaign revenue,Review Observatory gate result on Jan 22,,true,3,5,Threshold tuning and a second algorithm in Observatory
+PRJ-CALLCAMP-01,risk,R-4,operationalization,Call-centre tool integration slips,open,Call-centre operations lead,,2027-01-21,Pilot date could move,,,true,2,3,Vendor sprint reserved

@@ -1,0 +1,4 @@
+pandas>=2.1
+pytest>=8.0
+# Optional, only if you add the HTTP Event Collector later (cut line item):
+# requests

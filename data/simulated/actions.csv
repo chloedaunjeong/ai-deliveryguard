@@ -1,0 +1,6 @@
+project_id,record_type,record_id,workstream,title,status,owner,due_date,updated_at,business_impact,next_action,decision_required,simulated,linked_record_id
+PRJ-CALLCAMP-01,action,A-1,data_understanding,Complete privacy review of consent scope,open,Data engineering lead,2027-01-29,2027-01-21,Unblocks optional fields,,,true,R-2
+PRJ-CALLCAMP-01,action,A-2,model_evaluation,Agree the recall threshold in writing with the sponsor,done,AI project manager,2026-12-18,2027-01-21,Makes the gate objective,,,true,M-ME-1
+PRJ-CALLCAMP-01,action,A-3,model_evaluation,Run threshold tuning on validation data,done,ML lead,2027-01-20,2027-01-21,Evidence for the gate,,,true,R-3
+PRJ-CALLCAMP-01,action,A-4,operationalization,Confirm vendor sprint dates,open,Call-centre operations lead,2027-01-27,2027-01-21,Protects the pilot date,,,true,R-4
+PRJ-CALLCAMP-01,action,A-5,operationalization,Draft agent call script for the pilot,open,Call-centre operations lead,2027-02-01,2027-01-21,Agents need guidance on day one,,,true,M-OP-1

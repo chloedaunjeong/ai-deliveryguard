@@ -1,0 +1,9 @@
+{
+  "_note": "DRAFT values. Decide the final numbers yourself and record why in DECISIONS.md (D4). Each indicator is green up to green_max, amber up to amber_max, red above.",
+  "budget_variance_pct": {"green_max": 5, "amber_max": 10, "unit": "% over plan to date"},
+  "milestone_delay_days": {"green_max": 3, "amber_max": 10, "unit": "days late (worst milestone)"},
+  "open_high_risks": {"green_max": 0, "amber_max": 2, "unit": "open risks with likelihood x impact >= high_risk_score"},
+  "overdue_actions": {"green_max": 0, "amber_max": 3, "unit": "open actions past due date"},
+  "high_risk_score": 15,
+  "gate_rework_days": 14
+}

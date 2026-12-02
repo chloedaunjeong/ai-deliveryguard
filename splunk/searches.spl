@@ -1,0 +1,40 @@
+`comment("DRAFT SPL. Not yet run in Splunk. Milestone M2: run each search and check it gives the same numbers as outputs/status.json. Fix whichever side is wrong.")`
+`comment("Data: upload outputs/events/*.jsonl to index=deliveryguard, sourcetype _json, timestamp field = timestamp.")`
+`comment("dedup record_id keeps the newest version of each record, because Splunk returns newest events first.")`
+
+`comment("1. Budget variance, % over plan to date. Thresholds: green <= 5, amber <= 10, red above (draft, see DECISIONS.md).")`
+index=deliveryguard event_type="deliveryguard:budget"
+| dedup record_id
+| stats sum(planned_usd) as planned_usd sum(actual_usd) as actual_usd
+| eval variance_pct=round((actual_usd-planned_usd)/planned_usd*100, 2)
+| eval rag=case(variance_pct<=5, "green", variance_pct<=10, "amber", true(), "red")
+
+`comment("1b. Add real Claude API spend from Observatory (index name is whatever Observatory uses).")`
+`comment("index=observatory sourcetype=\"observatory:llm\" | stats sum(est_cost_usd) as llm_spend_usd")`
+
+`comment("2. Milestone delay in days (worst milestone). Blocked = red whatever the days.")`
+index=deliveryguard event_type="deliveryguard:milestone"
+| dedup record_id
+| eval end_date=if(status="done", actual_date, forecast_date)
+| eval delay_days=round((strptime(end_date, "%Y-%m-%d") - strptime(planned_date, "%Y-%m-%d")) / 86400)
+| eval rag=if(status="blocked", "red", case(delay_days<=3, "green", delay_days<=10, "amber", true(), "red"))
+| table record_id workstream title owner planned_date end_date delay_days status rag next_action decision_required
+
+`comment("3. Open high risks: likelihood x impact >= 15, not closed.")`
+index=deliveryguard event_type="deliveryguard:risk"
+| dedup record_id
+| where status!="closed" AND likelihood*impact>=15
+| stats count as open_high_risks values(record_id) as ids
+| eval rag=case(open_high_risks<=0, "green", open_high_risks<=2, "amber", true(), "red")
+
+`comment("4. Overdue actions as of the status date. The project is simulated, so the date is fixed, not now().")`
+index=deliveryguard event_type="deliveryguard:action"
+| dedup record_id
+| where status="open" AND strptime(due_date, "%Y-%m-%d") < strptime("2027-01-22", "%Y-%m-%d")
+| stats count as overdue_actions values(record_id) as ids
+| eval rag=case(overdue_actions<=0, "green", overdue_actions<=3, "amber", true(), "red")
+
+`comment("5. The Observatory gate result.")`
+index=deliveryguard event_type="deliveryguard:gate"
+| dedup event_id
+| table decided_at run_id metric value threshold passed

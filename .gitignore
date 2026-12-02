@@ -1,0 +1,10 @@
+# Simulated CSVs in data/simulated/ ARE committed. Outputs are rebuilt by the scripts.
+outputs/
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store

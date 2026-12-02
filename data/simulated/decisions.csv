@@ -1,0 +1,2 @@
+project_id,record_type,record_id,workstream,title,status,owner,due_date,updated_at,business_impact,next_action,decision_required,simulated,options,decided_option,decided_by
+PRJ-CALLCAMP-01,decision,D-1,data_understanding,Approve data access scope for the model,made,Project sponsor (Head of Retail Campaigns),2026-11-20,2027-01-21,Allowed data work to start,,,true,Full scope;Reduced scope,Reduced scope,Project sponsor (Head of Retail Campaigns)

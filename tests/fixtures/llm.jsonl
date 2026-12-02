@@ -1,0 +1,2 @@
+{"model": "test-model", "purpose": "test fixture", "input_tokens": 1000, "output_tokens": 200, "est_cost_usd": 0.75, "latency_ms": 900}
+{"model": "test-model", "purpose": "test fixture", "input_tokens": 1000, "output_tokens": 200, "est_cost_usd": 0.25, "latency_ms": 800}

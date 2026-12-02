@@ -1,0 +1,8 @@
+project_id,record_type,record_id,workstream,title,status,owner,due_date,updated_at,business_impact,next_action,decision_required,simulated,category,planned_usd,actual_usd
+PRJ-CALLCAMP-01,budget,B-1,business_understanding,Business Understanding people,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,people,18000,18150.58
+PRJ-CALLCAMP-01,budget,B-2,data_understanding,Data Understanding people,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,people,26000,25259.02
+PRJ-CALLCAMP-01,budget,B-3,data_preparation,Data Preparation people,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,people,34000,33541.06
+PRJ-CALLCAMP-01,budget,B-4,model_development,Model Development people,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,people,41000,40319.1
+PRJ-CALLCAMP-01,budget,B-5,model_development,Model Development compute,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,compute,6000,6085.13
+PRJ-CALLCAMP-01,budget,B-6,model_evaluation,Model Evaluation people,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,people,9000,9095.42
+PRJ-CALLCAMP-01,budget,B-7,operationalization,Operationalization vendor,booked,AI project manager,2027-01-21,2027-01-21,Spend to date against plan,,,true,vendor,12000,12282.37

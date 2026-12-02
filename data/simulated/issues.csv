@@ -1,0 +1,2 @@
+project_id,record_type,record_id,workstream,title,status,owner,due_date,updated_at,business_impact,next_action,decision_required,simulated,severity,linked_record_id
+PRJ-CALLCAMP-01,issue,I-1,data_understanding,Two source tables used different date formats,resolved,Data engineering lead,2026-11-28,2027-01-21,Delayed profiling by 3 days,,,true,low,M-DU-1

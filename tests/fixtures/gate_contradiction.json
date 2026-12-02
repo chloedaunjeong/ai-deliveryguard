@@ -1,0 +1,1 @@
+{"run_id": "TEST-FIXTURE-BAD", "metric": "val_recall", "threshold": 0.60, "value": 0.52, "passed": true, "decided_at": "2027-01-22"}
