@@ -82,6 +82,22 @@ _To be filled in from the real Observatory gate result and the Splunk dashboards
 - The only real inputs are the Observatory gate result and Claude API spend, both produced by my own runs.
 - In a real deployment: sponsors and the PMO would see every workstream; workstream leads would see their own; budget lines would be limited to the sponsor and finance. Changes to status would come from the source systems with an audit trail, not by editing the dashboard.
 
+## Future integrations (enterprise delivery)
+
+**Not built.** This version reads CSV files and one Observatory file. In an enterprise PMO, each record type would come from the system people already use, mapped onto the same shared fields (`owner`, `status`, `due_date`, `business_impact`, `next_action`, `decision_required`), so the indicators and Splunk searches would not change. **First priority** is marked in bold: Jira, ServiceNow, Splunk and Teams or Webex alerts, the most common tools in enterprise delivery.
+
+| Data it would feed | Tools | What it replaces here |
+| --- | --- | --- |
+| Work tracking: milestones, issues, actions | **Jira** first, then Azure DevOps, Asana or Smartsheet | `milestones.csv`, `issues.csv`, `actions.csv` |
+| Budget and financials | SAP S/4HANA or NetSuite for actual cost; Excel or Google Sheets for smaller teams | `budgets.csv` (`actual_usd`) |
+| Risk and incidents | **ServiceNow** | `risks.csv` and incident-type issues |
+| Monitoring and alerts | **Splunk** (events already exported); **Microsoft Teams or Webex** alerts, or Slack, when a gate fails or the launch turns red | file upload to Splunk; nobody is notified today |
+| Decisions and documents | Confluence or Notion for the decision log | `decisions.csv` |
+| Executive reporting | Power BI or Tableau | Splunk Dashboard Studio views built from `outputs/status.json` |
+| AI model gates | MLflow, read directly as a go-live check | Observatory's `quality_gate.json` file |
+
+What would have to be decided first: who owns each field when two systems disagree, how often each source syncs, and which people may see budget lines. See D13 in [DECISIONS.md](DECISIONS.md).
+
 ## Known limits
 
 - Splunk shows supplied evidence and calculated indicators. It does not know business impact or ownership on its own; people enter those.

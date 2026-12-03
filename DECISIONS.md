@@ -37,3 +37,6 @@ Never edit a number to force the story. If an early Observatory run (for example
 
 ## D12. (yours) How this would work across 20 AI projects
 An interviewer favourite. Note what would change: a project_id per project, one portfolio view sorted by launch risk, shared thresholds with per-project overrides, and who owns keeping the records current.
+
+## D13. Enterprise integrations are future work; the record schema is the contract
+Why: the build stays small enough to finish in January, while every record type already uses the shared fields a real source would map onto. First in line: Jira for work tracking, ServiceNow for risks and incidents, Splunk for monitoring, and Teams or Webex alerts when a gate fails, because they are the most common in enterprise delivery. The full list is in the README. Given up: a live connection to any real system in this version.
