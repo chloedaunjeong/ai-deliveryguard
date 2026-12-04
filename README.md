@@ -38,14 +38,18 @@ The validator refuses any record with no owner, an unknown status or phase, a ba
 
 ## Indicators
 
-| Indicator | Definition | Draft thresholds (green / amber / red) |
-| --- | --- | --- |
-| Budget variance | (actual + Claude API spend − plan) / plan, to date | ≤ 5% / ≤ 10% / above |
-| Milestone delay | worst (actual or forecast − planned) in days; a blocked milestone is red | ≤ 3 / ≤ 10 / above |
-| Open high risks | open risks with likelihood × impact ≥ 15 | 0 / 1 to 2 / 3 or more |
-| Overdue actions | open actions past their due date | 0 / 1 to 3 / 4 or more |
+| Indicator | Definition | Draft thresholds (green / amber / red) | Why this cutoff (illustrative) |
+| --- | --- | --- | --- |
+| Budget variance | (actual + Claude API spend − plan) / plan, to date | ≤ 5% / ≤ 10% / above | Small overruns are normal noise; above 10% the later phases are likely underfunded |
+| Milestone delay | worst (actual or forecast − planned) in days; a blocked milestone is red | ≤ 3 / ≤ 10 / above | 3 days fits inside one weekly reporting cycle; more than 10 days (about two working weeks) usually moves dependent milestones |
+| Open high risks | open risks with likelihood × impact ≥ 15 | 0 / 1 to 2 / 3 or more | One or two need watching; three at once puts the plan itself in doubt |
+| Overdue actions | open actions past their due date | 0 / 1 to 3 / 4 or more | Any overdue action is worth a look; four or more suggests owners are not keeping up |
 
-Thresholds live in `config/thresholds.json` and are explained in [DECISIONS.md](DECISIONS.md). The launch is red if the launch milestone or anything it depends on is red. The exceptions panel lists every red item with its owner, business impact, next action and the decision needed.
+**These are illustrative prototype rules for a simulated project, not a validated governance policy.** I chose them for the demo; they are not taken from a published standard. In a real project the sponsor and PMO would agree them at kickoff and record them in the project charter.
+
+**Why a risk score of 15 is "high":** likelihood and impact are each scored 1 to 5, so the score runs from 1 to 25. A score of 15 or more means at least 3 × 5 (a possible event with severe impact) or 5 × 3 (a near-certain event with major impact). Below that, for example 4 × 3 = 12, the risk is tracked but does not count as high.
+
+Thresholds live in `config/thresholds.json`, each with a `why` line, and the reasoning is in [DECISIONS.md](DECISIONS.md). The launch is red if the launch milestone or anything it depends on is red. The exceptions panel lists every red item with its owner, business impact, next action and the decision needed.
 
 ## The Observatory link
 
@@ -55,18 +59,29 @@ Observatory writes `outputs/quality_gate.json`:
 {"run_id": "...", "metric": "val_recall", "threshold": 0.60, "value": 0.00, "passed": false, "decided_at": "YYYY-MM-DD"}
 ```
 
-If the gate failed, the Model Evaluation milestone is blocked, every milestone that depends on it moves out by the rework estimate, and a pending sponsor decision is created with two options. A gate file whose `passed` does not match `value >= threshold` is refused.
+**No evidence is never a pass.** Every status run classifies the gate evidence first:
+
+| Evidence | When | Effect on the launch |
+| --- | --- | --- |
+| Passed | a gate result that passed, no older than 14 days | Model Evaluation marked done; launch keeps its own colour |
+| Failed | a gate result that failed, no older than 14 days | Model Evaluation blocked; dependent milestones move out by the 14-day rework estimate; launch red; sponsor decision with two options |
+| Pending | no gate result, and the gate is not due yet | no change: nothing was expected yet |
+| Missing | no gate result, and the gate due date has passed | Model Evaluation blocked; launch red; issue raised with next action "send a fresh gate result" |
+| Stale | a gate result older than `gate_max_age_days` (14), even one that passed | treated exactly like Missing |
+
+A gate file whose `passed` does not match `value >= threshold`, or that is dated after the status date, is refused. Try it with `python scripts/02_status.py --as-of 2027-01-25` (no gate after its Jan 22 due date).
 
 ## Run it
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest                                   # 22 tests
+pytest                                   # 27 tests
 python scripts/01_generate.py            # simulated records -> data/simulated/, validated
 python scripts/02_status.py              # baseline: all green except one amber risk
 python scripts/02_status.py --gate ../ai-experiment-observatory/outputs/quality_gate.json \
                             --llm  ../ai-experiment-observatory/outputs/events/llm.jsonl
+python scripts/02_status.py --as-of 2027-01-25   # gate overdue and missing: launch red
 python scripts/03_export_events.py --gate ...   # JSONL for Splunk, see splunk/README.md
 ```
 
@@ -75,6 +90,8 @@ python scripts/03_export_events.py --gate ...   # JSONL for Splunk, see splunk/R
 ## Results
 
 _To be filled in from the real Observatory gate result and the Splunk dashboards. Nothing here is estimated._
+
+**Dashboard screenshots and a short walkthrough will be added here once the Splunk dashboard is built (planned Jan 12, 2027):** the sponsor's overview, the exceptions panel, and the before and after of a gate result. None exist yet, and no mock-up stands in for them.
 
 ## Data and governance
 

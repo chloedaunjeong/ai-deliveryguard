@@ -24,7 +24,7 @@ Why: re-uploading a file must not double-count. Each event's ID comes from its t
 Why: if `passed` says true but the value is below the threshold, guessing which part is right would hide a bug in Observatory. Given up: nothing.
 
 ## D8. (yours) The four thresholds
-The draft values are in `config/thresholds.json`. For each, write why that number: for example, why a budget overrun of 5% is still green for an AI project, and why 3 days late is green but 4 is amber. Say what you would ask the sponsor before fixing them in a real project.
+The draft values are in `config/thresholds.json`, each with a `why` line, and are labeled as illustrative prototype rules, not a validated policy. For each, write why that number: for example, why a budget overrun of 5% is still green for an AI project, and why 3 days late is green but 4 is amber. Say what you would ask the sponsor before fixing them in a real project.
 
 ## D9. (yours) What counts as a high risk
 Draft: likelihood × impact ≥ 15 on 1 to 5 scales. Decide whether a 5 × 3 risk (score 15) should count the same as a 3 × 5 one, and whether a single "5 impact" risk should always count.
@@ -40,3 +40,6 @@ An interviewer favourite. Note what would change: a project_id per project, one 
 
 ## D13. Enterprise integrations are future work; the record schema is the contract
 Why: the build stays small enough to finish in January, while every record type already uses the shared fields a real source would map onto. First in line: Jira for work tracking, ServiceNow for risks and incidents, Splunk for monitoring, and Teams or Webex alerts when a gate fails, because they are the most common in enterprise delivery. The full list is in the README. Given up: a live connection to any real system in this version.
+
+## D14. No gate evidence is never treated as a pass
+Why: a dashboard that stays green because a check never ran is the most dangerous kind of green. Once the Model Evaluation gate is due, a missing result, or one older than 14 days (`gate_max_age_days`, one sprint), blocks the milestone and turns the launch red, with its own reason and next action so nobody mistakes it for a model failure. Before the due date, a missing result is only "pending". Given up: a launch can show red while the model is in fact fine, until someone sends fresh evidence. That is the intended trade.

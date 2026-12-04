@@ -105,7 +105,13 @@ def exceptions(tables: dict[str, pd.DataFrame], status: dict, thresholds: dict) 
     ms = milestone_delays(tables["milestone"], thresholds["milestone_delay_days"])
     items = []
     for _, m in ms[ms["rag"] == "red"].iterrows():
-        items.append(_item(m, f"{m['delay_days']} days late" + (" (blocked)" if m["status"] == "blocked" else "")))
+        late = f"{m['delay_days']} days late" if m["delay_days"] > 0 else ""
+        why = ", ".join(x for x in ("blocked" if m["status"] == "blocked" else "", late) if x)
+        items.append(_item(m, why))
+    launch = status["launch"]
+    if launch["rag"] == "red" and launch["record_id"] not in {i["record_id"] for i in items}:
+        row = ms[ms["record_id"] == launch["record_id"]].iloc[0]
+        items.append(_item(row, "depends on a red or blocked milestone"))
     ind = status["indicators"]
     for name, table in (("open_high_risks", "risk"), ("overdue_actions", "action")):
         if ind[name]["rag"] == "red":
