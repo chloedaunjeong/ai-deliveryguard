@@ -103,3 +103,54 @@ def test_event_ids_stable_and_unique(tables, th, tmp_path):
     paths = write_events(first, tmp_path)
     assert {p.name for p in paths} >= {"milestone.jsonl", "gate.jsonl", "indicator.jsonl"}
     assert all(json.loads(line)["simulated"] for line in (tmp_path / "risk.jsonl").read_text().splitlines())
+
+
+# --- No evidence is never a pass -------------------------------------------
+
+from deliveryguard.gate import apply_evidence  # noqa: E402
+
+
+def test_missing_gate_before_due_is_pending_and_changes_nothing(tables, th):
+    after, ev = apply_evidence(tables, None, "2027-01-21", th)
+    assert ev["state"] == "pending"
+    assert compute(after, th, as_of="2027-01-21")["launch"]["rag"] == "green"
+
+
+def test_missing_gate_after_due_turns_launch_red(tables, th):
+    after, ev = apply_evidence(tables, None, "2027-01-25", th)
+    assert ev["state"] == "missing"
+    s = compute(after, th, as_of="2027-01-25")
+    assert s["launch"]["rag"] == "red"
+    exc = exceptions(after, s, th)
+    me = next(e for e in exc if e["record_id"] == "M-ME-1")
+    assert "No valid gate evidence (missing)" in me["next_action"]
+    assert any(e["record_id"] == "M-OP-2" for e in exc)
+    for e in exc:
+        assert "MISSING" not in (e["owner"], e["business_impact"], e["next_action"], e["decision_required"]), e
+    assert "I-GATE-EVIDENCE" in set(after["issue"]["record_id"])
+
+
+def test_stale_passed_gate_is_not_a_pass(tables, th):
+    gate = load_gate(FIXTURES / "gate_pass.json")  # decided 2027-01-22
+    fresh, ev = apply_evidence(tables, gate, "2027-01-30", th)
+    assert ev["state"] == "passed"
+    assert compute(fresh, th, as_of="2027-01-30")["launch"]["rag"] == "green"
+    late = "2027-02-20"  # 29 days later, over gate_max_age_days
+    stale, ev = apply_evidence(tables, gate, late, th)
+    assert ev["state"] == "stale"
+    s = compute(stale, th, as_of=late)
+    assert s["launch"]["rag"] == "red"
+    ms = stale["milestone"].set_index("record_id")
+    assert ms.loc["M-ME-1", "status"] == "blocked"
+
+
+def test_gate_dated_after_status_date_is_refused(tables, th):
+    with pytest.raises(GateError):
+        apply_evidence(tables, load_gate(FIXTURES / "gate_pass.json"), "2027-01-10", th)
+
+
+def test_thresholds_are_labeled_illustrative_and_explained(th):
+    assert "ILLUSTRATIVE" in th["_note"]
+    for name in ("budget_variance_pct", "milestone_delay_days", "open_high_risks", "overdue_actions"):
+        assert th[name]["why"]
+    assert th["high_risk_score"] == 15 and th["high_risk_score_why"]

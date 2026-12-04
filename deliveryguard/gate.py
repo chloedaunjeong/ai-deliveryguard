@@ -7,6 +7,11 @@ Contract with Observatory (outputs/quality_gate.json):
 A failed gate is the demo's turning point: the Model Evaluation milestone is
 blocked, everything that depends on it moves out by the rework estimate, and
 the sponsor gets a decision request.
+
+No evidence is never a pass. Once the gate is due, a missing gate result, or
+one older than gate_max_age_days, blocks Model Evaluation and turns the launch
+red, exactly like a failure, but with its own reason and next action.
+Before the gate is due, a missing result is simply "pending".
 """
 from __future__ import annotations
 
@@ -42,11 +47,68 @@ def load_gate(path: Path) -> dict:
     return gate
 
 
-def status_date(gate: dict | None) -> str:
-    """Status is computed as of the baseline date, or the gate date if later."""
+def status_date(gate: dict | None, as_of: str | None = None) -> str:
+    """The date status is computed for: as_of if given, else the baseline date,
+    or the gate date if that is later."""
+    if as_of:
+        return str(pd.to_datetime(as_of).date())
     if gate is None:
         return config.AS_OF
     return str(max(pd.to_datetime(config.AS_OF), pd.to_datetime(gate["decided_at"])).date())
+
+
+def assess_evidence(tables: dict[str, pd.DataFrame], gate: dict | None, as_of: str,
+                    thresholds: dict) -> tuple[str, str]:
+    """Classify the gate evidence as passed, failed, pending, missing or stale."""
+    ms = tables["milestone"].set_index("record_id")
+    due = pd.to_datetime(ms.loc[GATE_MILESTONE, "forecast_date"] or ms.loc[GATE_MILESTONE, "planned_date"])
+    now = pd.to_datetime(as_of)
+    max_age = int(thresholds["gate_max_age_days"])
+    if gate is None:
+        if now < due:
+            return "pending", f"gate result not due until {due.date()}"
+        return "missing", f"no gate result, and the gate was due {due.date()}"
+    decided = pd.to_datetime(gate["decided_at"])
+    if decided > now:
+        raise GateError(f"gate decided_at {decided.date()} is after the status date {now.date()}")
+    age = (now - decided).days
+    if age > max_age:
+        return "stale", f"gate result is {age} days old (limit {max_age}), decided {decided.date()}"
+    return ("passed" if gate["passed"] else "failed"), f"{gate['metric']} {gate['value']:.2f} vs {gate['threshold']:.2f}"
+
+
+def apply_evidence(tables: dict[str, pd.DataFrame], gate: dict | None, as_of: str,
+                   thresholds: dict) -> tuple[dict[str, pd.DataFrame], dict]:
+    """Apply whatever gate evidence exists. Returns new tables and the assessment."""
+    state, reason = assess_evidence(tables, gate, as_of, thresholds)
+    info = {"state": state, "reason": reason}
+    if state in ("passed", "failed"):
+        return apply_gate(tables, gate, thresholds), info
+    if state == "pending":
+        return {k: v.copy() for k, v in tables.items()}, info
+    return _block_without_evidence(tables, state, reason, as_of), info
+
+
+def _block_without_evidence(tables, state, reason, as_of):
+    t = {k: v.copy() for k, v in tables.items()}
+    ms = t["milestone"]
+    i = ms.index[ms["record_id"] == GATE_MILESTONE][0]
+    ms.loc[i, ["status", "updated_at"]] = ["blocked", as_of]
+    ms.loc[i, "next_action"] = f"No valid gate evidence ({state}): ML lead to send a fresh Observatory gate result"
+    ms.loc[i, "decision_required"] = "Sponsor: launch cannot be confirmed without gate evidence"
+    for j in ms.index[ms["record_id"].isin(_dependents(ms, GATE_MILESTONE))]:
+        ms.loc[j, "updated_at"] = as_of
+        ms.loc[j, "next_action"] = f"Waiting on {GATE_MILESTONE}: no valid gate evidence ({state})"
+        ms.loc[j, "decision_required"] = "Sponsor: hold the launch date until gate evidence arrives, or accept the risk in writing"
+    issue = {"project_id": config.PROJECT_ID, "record_type": "issue", "record_id": "I-GATE-EVIDENCE",
+             "workstream": "model_evaluation", "title": f"Model evaluation gate evidence {state}: {reason}",
+             "status": "open", "owner": "ML lead", "due_date": as_of, "updated_at": as_of,
+             "business_impact": "Launch status cannot be confirmed; no evidence is not a pass",
+             "next_action": "Re-run the Observatory gate on the current model and data",
+             "decision_required": "", "simulated": "true", "severity": "high",
+             "linked_record_id": GATE_MILESTONE}
+    t["issue"] = pd.concat([t["issue"], pd.DataFrame([issue])[t["issue"].columns]], ignore_index=True)
+    return t
 
 
 def _dependents(ms: pd.DataFrame, root: str) -> set[str]:
