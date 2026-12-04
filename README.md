@@ -71,12 +71,67 @@ Observatory writes `outputs/quality_gate.json`:
 
 A gate file whose `passed` does not match `value >= threshold`, or that is dated after the status date, is refused. Try it with `python scripts/02_status.py --as-of 2027-01-25` (no gate after its Jan 22 due date).
 
+## Walkthrough: how an Observatory gate changes DeliveryGuard
+
+The output below is copied from real runs of the scripts. **The project records are simulated, and the gate here is the test fixture `tests/fixtures/gate_fail.json` (recall 0.52 against 0.60), a made-up value.** It will be replaced with the real Observatory gate once that has been run.
+
+**1. Baseline, Jan 21 (the day before the gate is due).** Everything is green except one amber risk, and the gate is pending.
+
+```text
+$ python scripts/02_status.py
+  budget_variance_pct       -0.87  GREEN
+  milestone_delay_days          3  GREEN
+  open_high_risks               1  AMBER
+  overdue_actions               0  GREEN
+  launch M-OP-2: GREEN  planned 2027-03-01, forecast 2027-03-01
+  overall: AMBER
+  model gate evidence: PENDING (gate result not due until 2027-01-22)
+0 exception(s)
+```
+
+**2. The gate result arrives and has failed.** Model Evaluation is blocked, the pilot and launch move out by the 14-day rework estimate, and the launch turns red. The status output also says this gate is not a real result.
+
+```text
+$ python scripts/02_status.py --gate tests/fixtures/gate_fail.json
+  milestone_delay_days         14  RED
+  launch M-OP-2: RED  planned 2027-03-01, forecast 2027-03-15
+  overall: RED
+  model gate evidence: FAILED (val_recall 0.52 vs 0.60)
+  gate source: NOT A REAL RESULT (data_source: not stated)
+```
+
+**3. The exceptions view tells the sponsor who, what and which decision.**
+
+| Item | Why red | Owner | Next action | Decision needed |
+| --- | --- | --- | --- | --- |
+| M-ME-1 Model evaluation gate | blocked, 14 days late | Model risk officer | ML lead to retune or retrain and re-run the gate | Sponsor: delay launch or reduce launch scope |
+| M-OP-1 Pilot in the call-centre tool | 14 days late | Call-centre operations lead | Waiting on M-ME-1 | same |
+| M-OP-2 Launch: campaign go-live | 14 days late | Project sponsor | Waiting on M-ME-1 | same |
+| D-GATE Respond to the failed gate | pending decision | Project sponsor | Choose at the next steering meeting | Delay launch 14 days, or launch to a smaller customer segment |
+
+**4. What the sponsor should consider.** Delaying keeps the agreed recall standard but costs two weeks of campaign time. Launching to a smaller segment keeps the date while limiting how many likely buyers a weaker model can miss. Which evidence each option needs is decision D10 in [DECISIONS.md](DECISIONS.md).
+
+If no gate result arrives after Jan 22, or the only result is more than 14 days old, step 2 looks the same but reads `MISSING` or `STALE`: no evidence is never a pass. Try `python scripts/02_status.py --as-of 2027-01-25`.
+
+**Still to come:** the same steps in the Splunk dashboard, using the real Observatory gate (`--gate ../ai-experiment-observatory/outputs/quality_gate.json --as-of <its date>`), with screenshots in `splunk/screenshots/` and a recording in [demo/](demo/).
+
+## Project documents
+
+| Document | What it holds |
+| --- | --- |
+| [docs/charter.md](docs/charter.md) | Goal, users, scope, assumptions, success measures |
+| [docs/delivery-plan.md](docs/delivery-plan.md) | The simulated project's plan across the six CPMAI phases, milestones and dependencies |
+| [docs/indicators.md](docs/indicators.md) | Indicator definitions, thresholds, rationale, gate evidence rules |
+| [docs/architecture.md](docs/architecture.md) | Architecture diagram and the gate file contract with Observatory |
+| [splunk/](splunk/) | Draft SPL, including the exceptions view; dashboard exports go in `splunk/dashboards/` |
+| [demo/](demo/) | The demo recording, once made |
+
 ## Run it
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest                                   # 27 tests
+pytest                                   # 28 tests
 python scripts/01_generate.py            # simulated records -> data/simulated/, validated
 python scripts/02_status.py              # baseline: all green except one amber risk
 python scripts/02_status.py --gate ../ai-experiment-observatory/outputs/quality_gate.json \

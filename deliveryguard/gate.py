@@ -57,6 +57,18 @@ def status_date(gate: dict | None, as_of: str | None = None) -> str:
     return str(max(pd.to_datetime(config.AS_OF), pd.to_datetime(gate["decided_at"])).date())
 
 
+def data_source(gate: dict | None) -> str | None:
+    """Where the gate came from. Observatory writes "uci" for real runs and
+    "synthetic" from its tests. Anything but "uci" must never be shown as real."""
+    if gate is None:
+        return None
+    return str(gate.get("data_source") or "not stated")
+
+
+def is_real(gate: dict | None) -> bool:
+    return data_source(gate) == "uci"
+
+
 def assess_evidence(tables: dict[str, pd.DataFrame], gate: dict | None, as_of: str,
                     thresholds: dict) -> tuple[str, str]:
     """Classify the gate evidence as passed, failed, pending, missing or stale."""
@@ -81,7 +93,7 @@ def apply_evidence(tables: dict[str, pd.DataFrame], gate: dict | None, as_of: st
                    thresholds: dict) -> tuple[dict[str, pd.DataFrame], dict]:
     """Apply whatever gate evidence exists. Returns new tables and the assessment."""
     state, reason = assess_evidence(tables, gate, as_of, thresholds)
-    info = {"state": state, "reason": reason}
+    info = {"state": state, "reason": reason, "data_source": data_source(gate)}
     if state in ("passed", "failed"):
         return apply_gate(tables, gate, thresholds), info
     if state == "pending":

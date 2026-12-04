@@ -48,6 +48,10 @@ l = status["launch"]
 print(f"\n  launch {l['record_id']}: {l['rag'].upper()}  planned {l['planned_date']}, forecast {l['forecast_date']}")
 print(f"  overall: {status['overall_rag'].upper()}")
 print(f"  model gate evidence: {evidence['state'].upper()} ({evidence['reason']})")
+if gate is not None:
+    src = evidence["data_source"]
+    label = "real Observatory run on the UCI data" if src == "uci" else f"NOT A REAL RESULT (data_source: {src})"
+    print(f"  gate source: {label}")
 if args.llm:
     print(f"  Claude API spend from Observatory: USD {spend} over {calls} calls")
 print(f"\n{len(exc)} exception(s)")

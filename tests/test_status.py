@@ -154,3 +154,19 @@ def test_thresholds_are_labeled_illustrative_and_explained(th):
     for name in ("budget_variance_pct", "milestone_delay_days", "open_high_risks", "overdue_actions"):
         assert th[name]["why"]
     assert th["high_risk_score"] == 15 and th["high_risk_score_why"]
+
+
+def test_gate_data_source_is_reported_and_extra_fields_tolerated(tables, th, tmp_path):
+    from deliveryguard.gate import is_real
+    g = json.loads((FIXTURES / "gate_pass.json").read_text())
+    assert not is_real(g)  # fixtures carry no data_source: never shown as real
+    g.update({"data_source": "synthetic", "mlflow_run_id": "abc", "algorithm": "lr",
+              "params": {"C": 1.0}, "precision": 0.4, "threshold_status": "illustrative draft"})
+    path = tmp_path / "quality_gate.json"
+    path.write_text(json.dumps(g))
+    loaded = load_gate(path)
+    _, ev = apply_evidence(tables, loaded, "2027-01-22", th)
+    assert ev["state"] == "passed" and ev["data_source"] == "synthetic"
+    assert not is_real(loaded)
+    loaded["data_source"] = "uci"
+    assert is_real(loaded)

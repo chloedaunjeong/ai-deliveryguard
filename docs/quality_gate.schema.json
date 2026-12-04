@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Observatory quality gate result, as read by AI DeliveryGuard",
+  "type": "object",
+  "required": ["run_id", "metric", "threshold", "value", "passed", "decided_at"],
+  "properties": {
+    "run_id": {"type": "string"},
+    "metric": {"type": "string"},
+    "threshold": {"type": "number"},
+    "value": {"type": "number"},
+    "passed": {"type": "boolean", "description": "Must equal value >= threshold."},
+    "decided_at": {"type": "string", "description": "ISO 8601 date or datetime."}
+  },
+  "additionalProperties": true
+}

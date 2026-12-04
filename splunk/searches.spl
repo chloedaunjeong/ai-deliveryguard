@@ -38,3 +38,19 @@ index=deliveryguard event_type="deliveryguard:action"
 index=deliveryguard event_type="deliveryguard:gate"
 | dedup event_id
 | table decided_at run_id metric value threshold passed
+
+`comment("6. Exceptions view: every red milestone, plus pending decisions, with owner, impact, next action and decision needed.")`
+index=deliveryguard (event_type="deliveryguard:milestone" OR event_type="deliveryguard:decision")
+| dedup record_id
+| eval end_date=if(status="done", actual_date, forecast_date)
+| eval delay_days=round((strptime(end_date, "%Y-%m-%d") - strptime(planned_date, "%Y-%m-%d")) / 86400)
+| eval is_exception=case(event_type="deliveryguard:decision" AND status="pending", 1, status="blocked", 1, delay_days>10, 1, true(), 0)
+| where is_exception=1
+| eval owner=coalesce(owner, "MISSING"), next_action=coalesce(next_action, "MISSING"), decision_required=coalesce(decision_required, "MISSING")
+| table record_id title workstream owner business_impact next_action decision_required options status delay_days
+
+`comment("7. Gate evidence source: never present a gate as real unless data_source is uci.")`
+index=deliveryguard event_type="deliveryguard:gate"
+| dedup event_id
+| eval source_label=if(data_source="uci", "real Observatory run", "NOT A REAL RESULT")
+| table decided_at run_id metric value threshold passed data_source source_label
