@@ -21,5 +21,5 @@ dashboard picks up the new versions and the launch turns red.
 ## Save into this folder before the trial ends
 
 - `searches.spl`, corrected so every number matches `outputs/status.json`
-- `dashboard_overview.json` and `dashboard_model_evaluation.json` (Dashboard Studio source)
+- Dashboard Studio source in `dashboards/` (see `dashboards/README.md`)
 - `screenshots/` of each dashboard, baseline and after the gate fails
